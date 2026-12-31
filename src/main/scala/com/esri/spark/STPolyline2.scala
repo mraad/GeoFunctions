@@ -11,6 +11,7 @@ import org.apache.spark.sql.types._
 
 object STPolyline2Obj extends Serializable {
   final def eval(arrData: ArrayData): Array[Byte] = {
+    if (arrData.hasNull) return null
     val polyline = new Polyline()
     val doubles = arrData.toDoubleArray()
     var i = 0
@@ -35,7 +36,8 @@ final case class STPolyline2(children: Seq[Expression])
 
   override def foldable: Boolean = children.forall(_.foldable)
 
-  override def nullable: Boolean = children.exists(_.nullable)
+  // A null element gives null.
+  override def nullable: Boolean = true
 
   override def inputTypes: Seq[DataType] = Seq(
     ArrayType(DoubleType, containsNull = false),
@@ -71,6 +73,7 @@ final case class STPolyline2(children: Seq[Expression])
         ${CodeGenerator.javaType(dataType)} ${ev.value} = ${CodeGenerator.defaultValue(dataType)};
         if (!${ev.isNull}) {
           ${ev.value} = $objEval;
+          ${ev.isNull} = ${ev.value} == null;
         }
         """)
   }

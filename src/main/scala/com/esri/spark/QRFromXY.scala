@@ -1,27 +1,18 @@
 package com.esri.spark
 
-import org.apache.commons.math3.util.FastMath
 import org.apache.spark.sql.catalyst.InternalRow
 import org.apache.spark.sql.catalyst.expressions.codegen.Block.BlockHelper
 import org.apache.spark.sql.catalyst.expressions.codegen.{CodeGenerator, CodegenContext, ExprCode}
 import org.apache.spark.sql.catalyst.expressions.{Expression, ImplicitCastInputTypes}
 import org.apache.spark.sql.types._
 
-object QRFromXYObj extends Serializable {
-
-  final def eval(x: Double, y: Double, cell: Double): Long = {
-    val q = FastMath.floor(x / cell).toLong << 32
-    val r = FastMath.floor(y / cell).toLong & 0xFFFFFFFFL
-    q | r
-  }
-}
-
 final case class QRFromXY(children: Seq[Expression])
   extends Expression with ImplicitCastInputTypes {
 
   override def foldable: Boolean = children.forall(_.foldable)
 
-  override def nullable: Boolean = children.exists(_.nullable)
+  // A NaN coordinate is in no cell.
+  override def nullable: Boolean = true
 
   override def inputTypes: Seq[DataType] = Seq(
     DoubleType,
@@ -38,8 +29,9 @@ final case class QRFromXY(children: Seq[Expression])
         val v2 = e2.eval(inputRow)
         val v3 = e3.eval(inputRow)
         if (v1 == null || v2 == null || v3 == null) null
+        else if (v1.asInstanceOf[Double].isNaN || v2.asInstanceOf[Double].isNaN) null
         else {
-          QRFromXYObj.eval(
+          QRIntersectObj.eval(
             v1.asInstanceOf[Double],
             v2.asInstanceOf[Double],
             v3.asInstanceOf[Double],
@@ -58,14 +50,15 @@ final case class QRFromXY(children: Seq[Expression])
     val a2 = c2.value
     val a3 = c3.value
 
-    val obj = QRFromXYObj.getClass.getName.stripSuffix("$")
+    val obj = QRIntersectObj.getClass.getName.stripSuffix("$")
     val objEval = s"$obj.eval($a1,$a2,$a3)"
     ev.copy(code =
       code"""
         ${c1.code}
         ${c2.code}
         ${c3.code}
-        boolean ${ev.isNull} = ${c1.isNull} || ${c2.isNull} || ${c3.isNull};
+        boolean ${ev.isNull} = ${c1.isNull} || ${c2.isNull} || ${c3.isNull} ||
+          Double.isNaN($a1) || Double.isNaN($a2);
         ${CodeGenerator.javaType(dataType)} ${ev.value} = ${CodeGenerator.defaultValue(dataType)};
         if (!${ev.isNull}) {
           ${ev.value} = $objEval;

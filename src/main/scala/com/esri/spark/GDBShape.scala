@@ -2,6 +2,10 @@ package com.esri.spark
 
 import com.esri.core.geometry.{MultiPath, MultiPoint, MultiVertexGeometry, Point, Polygon}
 import org.apache.spark.sql.catalyst.InternalRow
+import org.apache.spark.sql.catalyst.expressions.codegen.Block.BlockHelper
+import org.apache.spark.sql.catalyst.expressions.codegen.{CodeGenerator, CodegenContext, ExprCode}
+import org.apache.spark.sql.catalyst.expressions.{Expression, ImplicitCastInputTypes}
+import org.apache.spark.sql.types._
 
 /**
  * Decodes the `Shape` struct of the gdb reader (`struct<xmin, ymin, xmax, ymax, parts, coords>`)
@@ -53,5 +57,47 @@ private[spark] object GDBShapeObj {
       p += 1
     }
     geom.bytes
+  }
+}
+
+/** `(Shape: struct) => WKB` for one geometry type and one choice of Z and M. */
+abstract class GDBShape extends Expression with ImplicitCastInputTypes {
+
+  protected def newShape: MultiVertexGeometry
+
+  protected def wantZ: Boolean
+
+  /** Also decides that the third value of a 3-value layer is M. */
+  protected def wantM: Boolean
+
+  override def foldable: Boolean = children.forall(_.foldable)
+
+  override def nullable: Boolean = children.exists(_.nullable)
+
+  override def inputTypes: Seq[StructType.type] = Seq(StructType)
+
+  override def dataType: DataType = BinaryType
+
+  private[spark] final def decode(row: InternalRow): Array[Byte] =
+    GDBShapeObj.fill(newShape, row, wantZ, wantM, thirdIsM = wantM)
+
+  override def eval(inputRow: InternalRow): Any = {
+    val v1 = children.head.eval(inputRow)
+    if (v1 == null) null else decode(v1.asInstanceOf[InternalRow])
+  }
+
+  override protected def doGenCode(ctx: CodegenContext, ev: ExprCode): ExprCode = {
+    val c1 = children.head.genCode(ctx)
+    val obj = GDBShapeObj.getClass.getName.stripSuffix("$")
+    val objEval = s"$obj.fill(new ${newShape.getClass.getName}(), ${c1.value}, $wantZ, $wantM, $wantM)"
+    ev.copy(code =
+      code"""
+        ${c1.code}
+        boolean ${ev.isNull} = ${c1.isNull};
+        ${CodeGenerator.javaType(dataType)} ${ev.value} = ${CodeGenerator.defaultValue(dataType)};
+        if (!${ev.isNull}) {
+          ${ev.value} = $objEval;
+        }
+        """)
   }
 }

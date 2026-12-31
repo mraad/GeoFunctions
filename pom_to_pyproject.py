@@ -1,4 +1,4 @@
-import toml
+import re
 import xml.etree.ElementTree as ET
 
 
@@ -14,10 +14,12 @@ def get_maven_version(pom_file="pom.xml"):
 
 def set_pyproject_version(version, pyproject_file="pyproject.toml"):
     with open(pyproject_file, "r") as f:
-        data = toml.load(f)
-    data["project"]["version"] = version
+        text = f.read()
+    text, count = re.subn(r'(?m)^version = ".*"$', f'version = "{version}"', text)
+    if count != 1:
+        raise ValueError(f"expected one version line in {pyproject_file}, found {count}")
     with open(pyproject_file, "w") as f:
-        toml.dump(data, f)
+        f.write(text)
 
 
 if __name__ == "__main__":

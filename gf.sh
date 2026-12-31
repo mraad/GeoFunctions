@@ -51,13 +51,13 @@ verify_jar() { # <jar> <2.12|2.13>
 
 # Scala 2.13 / Spark 4.3 (latest Spark) first, so the default-profile build below is what target/ is left
 # holding - that is the one people expect to find there.
-mvn -P spark-4.3 clean package
+mvn -P spark-4.3 -DskipTests=false clean package
 cp "target/geofunctions-${GF_VER}.jar" "${DIST}/geofunctions-${GF_VER}-2.13.jar"
 verify_jar "${DIST}/geofunctions-${GF_VER}-2.13.jar" 2.13
 
 # Default profile: Spark 3.5 / Scala 2.12, for ArcGIS Pro 3.5. The zip carries both jars, because
 # Pro 3.7 runs Spark 4.1 and needs the 2.13 one; the wheel is pure Python and serves both lines.
-mvn clean package
+mvn -DskipTests=false clean package
 python3 -m pip wheel --no-deps --wheel-dir=target .
 cp "target/geofunctions-${GF_VER}.jar" "${DIST}/geofunctions-${GF_VER}.jar"
 verify_jar "${DIST}/geofunctions-${GF_VER}.jar" 2.12

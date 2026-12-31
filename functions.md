@@ -194,7 +194,7 @@ Create a geometry from a WKT string representation.
 **Parameters:**
 - `text` (Union[Column, str]): WKT string or column name (default: "text")
 
-**Returns:** Column with geometry (alias: "geom")
+**Returns:** Column with geometry (alias: "geom"); null when the text is not valid WKT
 
 ---
 
@@ -453,7 +453,8 @@ Compute the qr value for a given x/y coordinate.
 - `y` (Union[Column, str]): Y coordinate or column name
 - `cell` (Union[Column, str, int, float]): Cell size in meters or column name
 
-**Returns:** Column with qr value (alias: "qr")
+**Returns:** Column with qr value (alias: "qr"); null when x or y is NaN. The job fails when `cell` is not
+positive or the cell index does not fit 32 bits
 
 ### qr_fromgeom(geom, cell)
 Compute the qr value for a geometry's lower-left envelope point.
@@ -462,7 +463,7 @@ Compute the qr value for a geometry's lower-left envelope point.
 - `geom` (Union[Column, str]): Geometry or column name
 - `cell` (Union[Column, str, int, float]): Cell size in meters or column name
 
-**Returns:** Column with qr value (alias: "qr")
+**Returns:** Column with qr value (alias: "qr"); null for an empty geometry
 
 ### qr_asgeom(qr, cell, dist)
 Compute the geometry of a qr (returns the QR cell as a rectangle).
@@ -1088,7 +1089,8 @@ Performs an efficient spatial join between two DataFrames using a quadtree (QR) 
 - `rhs` (DataFrame): Right hand side dataframe
 - `cell` (float): QR cell size in meters
 - `dist` (float): QR offset/padding distance in meters (default: 0.0)
-- `qr` (str): Name of the QR field in dataframes (default: "qr")
+- `qr` (str): Name of the QR field in dataframes (default: "qr"). An existing field is reused; the job
+  fails if it was built with a different cell
 - `oper` (str): Spatial operation ("none", "contains", "crosses", "equals",
   "intersects"/"intersection", "overlaps", "touches", or "within") (default: "none")
 - `wkid` (Union[str, int]): Spatial reference WKID (default: -1)
@@ -1198,7 +1200,8 @@ missing package surfaces at call time rather than at import time.
 the `SHAPE` column before writing, which is what lets ArcGIS read the WKB back as geometry.
 
 ### to_feature_table(df, feature_table_name, workspace)
-Raises `ValueError` if the DataFrame has no rows.
+Raises `ValueError` if the DataFrame has no rows. An existing table is replaced only after the new
+one is written.
 
 Converts a Spark DataFrame to an ArcGIS feature table.
 
@@ -1214,8 +1217,8 @@ Converts a Spark DataFrame to an ArcGIS feature class. Z and M are kept.
 
 Raises `ValueError` if the DataFrame has no rows, has a null geometry, or mixes geometry types
 (a feature class holds one type: point, multipoint, polyline or polygon). Single-part and
-multi-part geometries of one type can mix. An existing feature class of that name is unchanged
-when this happens.
+multi-part geometries of one type can mix. An existing feature class of that name is replaced only
+after the new one is written.
 
 **Parameters:**
 - `df` (DataFrame): Spark DataFrame to convert

@@ -63,43 +63,43 @@ class GDBShapeSpec extends AnyFlatSpec with Matchers with BeforeAndAfterAll {
 
   layouts.foreach { case (name, row) =>
     s"GDB_POLYGON2 on a $name layer" should "keep x and y only" in {
-      check(GDBPolygon2Obj.eval(row).geom.asInstanceOf[Polygon], None, None)
+      check(GDBPolygon2(Nil).decode(row).geom.asInstanceOf[Polygon], None, None)
     }
   }
 
   "GDB_POLYGONZ" should "carry Z on xyz and xyzm layers and stay 2D on xy" in {
-    check(GDBPolygonZObj.eval(layouts(1)._2).geom.asInstanceOf[Polygon], Some(100), None)
-    check(GDBPolygonZObj.eval(layouts(3)._2).geom.asInstanceOf[Polygon], Some(100), None)
-    check(GDBPolygonZObj.eval(layouts(0)._2).geom.asInstanceOf[Polygon], None, None)
+    check(GDBPolygonZ(Nil).decode(layouts(1)._2).geom.asInstanceOf[Polygon], Some(100), None)
+    check(GDBPolygonZ(Nil).decode(layouts(3)._2).geom.asInstanceOf[Polygon], Some(100), None)
+    check(GDBPolygonZ(Nil).decode(layouts(0)._2).geom.asInstanceOf[Polygon], None, None)
   }
 
   "GDB_POLYGONM" should "read an M-only layer (3 values per vertex) as x, y, m" in {
-    check(GDBPolygonMObj.eval(layouts(2)._2).geom.asInstanceOf[Polygon], None, Some(1000))
+    check(GDBPolygonM(Nil).decode(layouts(2)._2).geom.asInstanceOf[Polygon], None, Some(1000))
   }
 
   it should "keep Z and M on an xyzm layer" in {
-    check(GDBPolygonMObj.eval(layouts(3)._2).geom.asInstanceOf[Polygon], Some(100), Some(1000))
+    check(GDBPolygonM(Nil).decode(layouts(3)._2).geom.asInstanceOf[Polygon], Some(100), Some(1000))
   }
 
   it should "stay 2D on an xy layer" in {
-    check(GDBPolygonMObj.eval(layouts(0)._2).geom.asInstanceOf[Polygon], None, None)
+    check(GDBPolygonM(Nil).decode(layouts(0)._2).geom.asInstanceOf[Polygon], None, None)
   }
 
   "GDB_POLYLINE2" should "keep a path's last vertex even when it meets the first" in {
-    val g = GDBPolyline2Obj.eval(layouts(0)._2).geom.asInstanceOf[Polyline]
+    val g = GDBPolyline2(Nil).decode(layouts(0)._2).geom.asInstanceOf[Polyline]
     (0 until 3).map(g.getPathSize) shouldBe ringSizes.map(_ + 1)
   }
 
   "GDBShapeObj" should "reject coords that do not match the part sizes" in {
     val bad = new GenericInternalRow(Array[Any](null, null, null, null,
       ArrayData.toArrayData(Array(3)), ArrayData.toArrayData(Array(0.0, 0.0, 1.0, 1.0, 2.0))))
-    an[IllegalArgumentException] should be thrownBy GDBPolygon2Obj.eval(bad)
+    an[IllegalArgumentException] should be thrownBy GDBPolygon2(Nil).decode(bad)
   }
 
   it should "return an empty polygon for a shape with no vertices" in {
     val empty = new GenericInternalRow(Array[Any](null, null, null, null,
       ArrayData.toArrayData(Array.emptyIntArray), ArrayData.toArrayData(Array.emptyDoubleArray)))
-    GDBPolygon2Obj.eval(empty).geom.isEmpty shouldBe true
+    GDBPolygon2(Nil).decode(empty).geom.isEmpty shouldBe true
   }
 
   // End to end: the real reader on a FileGDB written by GDAL, through the DataFrame API (codegen).
@@ -207,7 +207,7 @@ class GDBShapeSpec extends AnyFlatSpec with Matchers with BeforeAndAfterAll {
     // No ring closing for multipoints: a repeated first point is a real point.
     val row = new GenericInternalRow(Array[Any](null, null, null, null,
       ArrayData.toArrayData(Array(3)), ArrayData.toArrayData(Array(1.0, 2.0, 3.0, 4.0, 1.0, 2.0))))
-    GDBMultiPoint2Obj.eval(row).geom.asInstanceOf[MultiPoint].getPointCount shouldBe 3
+    GDBMultiPoint2(Nil).decode(row).geom.asInstanceOf[MultiPoint].getPointCount shouldBe 3
   }
 
   "GDB_POINT" should "give an empty point for the reader's NaN shape" in {

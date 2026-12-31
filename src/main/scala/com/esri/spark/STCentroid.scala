@@ -11,7 +11,11 @@ import org.apache.spark.sql.types._
 object STCentroidObj extends Serializable {
   final def eval(bytes: Array[Byte]): Array[Byte] = {
     val geom = bytes.geom
-    val point = new Point(OperatorCentroid2D.local.execute(geom, null))
+    // The operator returns null for an empty geometry.
+    val point = OperatorCentroid2D.local.execute(geom, null) match {
+      case null => new Point()
+      case xy => new Point(xy)
+    }
     point.bytes
   }
 }

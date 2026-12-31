@@ -330,13 +330,13 @@ class XYMinMax(object):
         name = parameters[3].value
         ws = "memory" if parameters[4].value else arcpy.env.scratchGDB
         fc = os.path.join(ws, name)
-        if arcpy.Exists(fc):
-            arcpy.management.Delete(fc)
-        arr = re.split("[ ,;]", xy_min_max)
-        if len(arr) != 4:
+        try:
+            x_min, y_min, x_max, y_max = map(float, re.split(r"[\s,;]+", xy_min_max.strip()))
+        except ValueError:
             arcpy.AddError("Expecting xmin ymin xmax ymax")
             return
-        x_min, y_min, x_max, y_max = arr
+        if arcpy.Exists(fc):
+            arcpy.management.Delete(fc)
         arcpy.management.CreateFeatureclass(ws, name, "POLYGON", spatial_reference=sp_ref)
         arcpy.management.AddField(fc, "EXTENT_LEFT", "DOUBLE")
         arcpy.management.AddField(fc, "EXTENT_RIGHT", "DOUBLE")
@@ -436,13 +436,13 @@ class XYTool(object):
                 arcpy.AddMessage(last_symbology)
 
         fc = os.path.join(ws, name)
-        if arcpy.Exists(fc):
-            arcpy.management.Delete(fc)
-        pattern = re.compile(r"""([^\s,]+)[\s,]+(.+)""")
-        match = pattern.match(xy)
-        if match:
-            x = float(match.group(1))
-            y = float(match.group(2))
+        try:
+            x, y = map(float, re.split(r"[\s,]+", xy.strip()))
+        except ValueError:
+            arcpy.AddError("Expecting 'x y' or 'x,y'")
+        else:
+            if arcpy.Exists(fc):
+                arcpy.management.Delete(fc)
             arcpy.management.CreateFeatureclass(ws, name, "POINT", spatial_reference=sp_ref)
             arcpy.management.AddField(fc, "X", "DOUBLE")
             arcpy.management.AddField(fc, "Y", "DOUBLE")
@@ -454,5 +454,3 @@ class XYTool(object):
             if last_symbology:
                 parameters[0].symbology = f"{last_symbology}.lyrx"
             parameters[0].value = fc
-        else:
-            arcpy.AddError("Expecting 'x y' or 'x,y")
