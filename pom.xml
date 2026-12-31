@@ -6,7 +6,7 @@
 
     <groupId>com.esri</groupId>
     <artifactId>geofunctions</artifactId>
-    <version>0.42</version>
+    <version>0.43</version>
     <packaging>jar</packaging>
 
     <properties>
@@ -15,7 +15,7 @@
         <scala.compact>2.12</scala.compact>
         <scala.version>${scala.compact}.21</scala.version>
         <spark.compact>3.5</spark.compact>
-        <spark.version>${spark.compact}.9</spark.version>
+        <spark.version>${spark.compact}.10</spark.version>
         <spark.scope>provided</spark.scope>
         <skipTests>true</skipTests>
     </properties>
@@ -458,7 +458,7 @@
                 <scala.compact>2.12</scala.compact>
                 <scala.version>${scala.compact}.21</scala.version>
                 <spark.compact>3.5</spark.compact>
-                <spark.version>${spark.compact}.9</spark.version>
+                <spark.version>${spark.compact}.10</spark.version>
             </properties>
         </profile>
         <profile>

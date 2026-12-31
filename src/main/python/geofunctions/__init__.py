@@ -2702,7 +2702,7 @@ def _wkb_families(values) -> set:
 def _arrow_table(pdf, schema=None):
     """A pandas frame as an Arrow table that ArcGIS reads without losing columns.
 
-    pandas 3 (ArcGIS Pro 3.7) maps strings to large_string, and CopyRows and CopyFeatures drop
+    pandas 3 (ArcGIS Pro 3.7 and later) maps strings to large_string, and CopyRows and CopyFeatures drop
     those columns with no error.
     """
     import pyarrow as pa

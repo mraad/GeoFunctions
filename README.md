@@ -11,10 +11,10 @@ NOTE: Use the jar that matches your ArcGIS Pro. The release zip carries both.
 |---|---|---|---|
 | 3.5 and earlier | 3.5 | `geofunctions-<ver>.jar` (Scala 2.12) | Supported |
 | 3.6 | | | Does not work (not retested) |
-| 3.7 | 4.1 | `geofunctions-<ver>-2.13.jar` (Scala 2.13) | Tested on 3.7.3; see [ArcGIS Pro 3.7](#arcgis-pro-37) |
-| 3.8 | 4.2 | `geofunctions-<ver>-2.13.jar` (Scala 2.13) | Tested on 3.8.1 with Pro's own Spark 4.2.0; H3, the `shp` reader and the notebooks are not tested |
+| 3.7 | 4.1 | `geofunctions-<ver>-2.13.jar` (Scala 2.13) | **Deprecated: use 3.8.** Last tested with 0.40; see [ArcGIS Pro 3.7](#arcgis-pro-37-deprecated) |
+| 3.8 | 4.2 | `geofunctions-<ver>-2.13.jar` (Scala 2.13) | Supported, tested on 3.8.1; see [ArcGIS Pro 3.8](#arcgis-pro-38) |
 
-NOTE: The default build targets **Spark 3.5.9** and Scala 2.12. Java 11 is the build baseline;
+NOTE: The default build targets **Spark 3.5.10** and Scala 2.12. Java 11 is the build baseline;
 Java 17 is also supported and smoke-tested. A **Spark 4.3.0 / Scala 2.13 / Java 17** build
 (the latest Spark) exists behind `-P spark-4.3`; see [Spark 4](#spark-4).
 
@@ -35,26 +35,33 @@ mvn install
 Keep the source checkout and the coordinate in `pom.xml` aligned when updating this
 dependency.
 
-### ArcGIS Pro 3.7
+### ArcGIS Pro 3.8
 
-Pro 3.7.3 ships Spark 4.1.1, Scala 2.13, Java 17 and Python 3.13. Use
+Pro 3.8.1 ships Spark 4.2.0, Scala 2.13, Java 21 and Python 3.13. Use
 `geofunctions-<ver>-2.13.jar`. The Scala 2.12 jar cannot load on Spark 4. The 2.13 jar is built for
-Spark 4.3 and was tested on Spark 4.1.1 and 4.1.3 through `spark_esri`: basic functions, joins, the
-`gdb` reader on every layer type, including layers written by ArcGIS, the `shp` reader and the arcpy
-bridge. The tests ran as Python scripts in the conda environment, not inside the Pro application; see
-`src/test/pro/run.ps1`. H3 and the notebooks are not tested on 3.7.
+Spark 4.3 and was tested on Pro's own Spark 4.2.0 through `spark_esri`: basic functions, joins, the
+`gdb` reader on every layer type, including layers written by ArcGIS, and the arcpy bridge. The tests
+ran as Python scripts, not inside the Pro application; see `src/test/pro/run.ps1`. H3, the `shp`
+reader and the notebooks are not tested on 3.8.
 
-Install PySpark 4.1.3 in the environment. Python workers crash on Spark 4.1.1 on Windows with
+Use the Spark that ships with Pro 3.8. `createDataFrame` from a Python list, `rdd.map()` and `@udf`
+work, but `@udf` or `@pandas_udf` on a DataFrame made from a Python list failed in our tests with
+`Python worker exited unexpectedly`, also with PySpark 4.2.1. Build such a DataFrame with Spark SQL
+or read it from a file. Spark SQL and the GeoFunctions functions do not need a Python worker.
+
+### ArcGIS Pro 3.7 (deprecated)
+
+Use ArcGIS Pro 3.8 instead. Pro 3.7 ships Spark 4.1.1 and uses the same 2.13 jar. It was last tested
+with 0.40, on 3.7.3, and is no longer tested. Python workers crash on Spark 4.1.1 on Windows with
 Python 3.13 ([SPARK-53759](https://issues.apache.org/jira/browse/SPARK-53759), Esri KB 000039267),
 so `createDataFrame` from a Python list, `rdd.map()`, `@udf` and `@pandas_udf` fail with
-`Python worker exited unexpectedly`. Spark SQL and the GeoFunctions functions do not need a worker.
+`Python worker exited unexpectedly`. If you must stay on 3.7, install PySpark 4.1.3 and restart the
+notebook kernel:
 
 ```shell
 pip install pyspark==4.1.3
 set SPARK_HOME=%CONDA_PREFIX%\Lib\site-packages\pyspark
 ```
-
-Restart the notebook kernel after you set `SPARK_HOME`.
 
 ### Create New Conda Environment
 
@@ -74,7 +81,7 @@ pip install .
 Install the geofunctions package using:
 
 ```shell
-pip install --no-deps <path-to>/geofunctions-0.42-py3-none-any.whl
+pip install --no-deps <path-to>/geofunctions-0.43-py3-none-any.whl
 ```
 
 Optional packages to install:
@@ -92,10 +99,10 @@ Everything else works without them.
 ### Standalone PySpark
 
 The wheel also works outside ArcGIS Pro against a plain PySpark install. It declares
-`pyspark>=3.5.9,<5`, so it installs against either supported line:
+`pyspark>=3.5.10,<5`, so it installs against either supported line:
 
 ```shell
-pip install pyspark==3.5.9   # pairs with the default -P spark-3.5 jar
+pip install pyspark==3.5.10   # pairs with the default -P spark-3.5 jar
 pip install pyspark==4.3.0   # pairs with the -P spark-4.3 jar; see Spark 4 below
 ```
 
@@ -120,9 +127,9 @@ JAVA_TOOL_OPTIONS=--add-opens=java.base/sun.nio.ch=ALL-UNNAMED \
 
 The normal PySpark launcher supplies its Java 17 module options. On Java 11, Arrow workloads
 may additionally need `-Dio.netty.tryReflectionSetAccessible=true`, as described in the
-[Spark 3.5.9 requirements](https://spark.apache.org/docs/3.5.9/).
+[Spark 3.5.10 requirements](https://spark.apache.org/docs/3.5.10/).
 
-Java 21 is not supported by Spark 3.5.9. Official Java 21 support starts with Spark 4.0
+Java 21 is not supported by Spark 3.5.10. Official Java 21 support starts with Spark 4.0
 — see below.
 
 ### Spark 4
@@ -136,8 +143,8 @@ mvn -P spark-4.3 -DskipTests=false clean package
 ```
 
 `./gf.sh` ships this build as `geofunctions-<ver>-2.13.jar`, also inside the release zip. Use it
-against standalone Spark 4.3 hosts and clusters, and in ArcGIS Pro 3.7. ArcGIS Pro 3.5 needs the
-default 3.5.9 jar. Spark 4.3 is the only
+against standalone Spark 4.3 hosts and clusters, and in ArcGIS Pro 3.8. ArcGIS Pro 3.5 needs the
+default 3.5.10 jar. Spark 4.3 is the only
 Spark 4 line; the `spark-4.0` profile is gone.
 
 The three `com.esri` dependencies have **never been published to Maven Central** — the
@@ -180,8 +187,8 @@ coordinates.
 Add the shaded jar to the session and register the SQL functions:
 
 ```python
-# Spark 4.x: the release asset is geofunctions-0.42-2.13.jar (a local -P spark-4.3 build names it geofunctions-0.42.jar)
-spark = SparkSession.builder.config("spark.jars", "<path-to>/geofunctions-0.42-2.13.jar").getOrCreate()
+# Spark 4.x: the release asset is geofunctions-0.43-2.13.jar (a local -P spark-4.3 build names it geofunctions-0.43.jar)
+spark = SparkSession.builder.config("spark.jars", "<path-to>/geofunctions-0.43-2.13.jar").getOrCreate()
 
 from geofunctions import st_register_functions
 st_register_functions()   # only needed for the ST_*/QR_* SQL names
@@ -215,7 +222,7 @@ shaded jar — `spark.jars` covers the driver and the executors in one go:
 import os
 from glob import glob
 
-gf_jar = os.path.expanduser("~/geofunctions-0.42.jar")
+gf_jar = os.path.expanduser("~/geofunctions-0.43.jar")
 # glob, so the h3 version stays wherever pom.xml put it
 h3_jar = glob(os.path.expanduser("~/.m2/repository/com/uber/h3/*/h3-*.jar"))[0]
 spark = SparkSession.builder.config("spark.jars", f"{gf_jar},{h3_jar}").getOrCreate()
@@ -234,8 +241,8 @@ bite:
   colons for `--jars` fails the launch with `Java gateway process exited before sending its
   port number`.
 - pyspark parses the variable with `shlex.split()` in POSIX mode, which **eats backslashes**.
-  On Windows — the ArcGIS Pro platform — `C:\Users\me\geofunctions-0.42.jar` reaches the JVM
-  as `C:Usersmegeofunctions-0.42.jar`, and a path containing a space splits into two
+  On Windows — the ArcGIS Pro platform — `C:\Users\me\geofunctions-0.43.jar` reaches the JVM
+  as `C:Usersmegeofunctions-0.43.jar`, and a path containing a space splits into two
   arguments. Use forward slashes (`Path(p).as_posix()`) or `shlex.quote`.
 - `PYSPARK_PYTHON` should point at your interpreter, or the worker picks whatever `python3`
   is first on `PATH` and fails with `PYTHON_VERSION_MISMATCH`.

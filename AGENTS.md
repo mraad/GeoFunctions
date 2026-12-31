@@ -15,7 +15,7 @@ The geometry engine is the [Esri Geometry API for Java](https://github.com/Esri/
 - `mvn -DskipTests=false install` runs the ScalaTest suites, builds the shaded artifacts, and installs them in the local Maven repository.
 - `./gf.sh` builds the JAR and wheel, validates notebook JAR placeholders, and creates the release ZIP; it requires the ignored release data archives.
 
-The supported baseline is Java 11, Scala 2.12, Spark/PySpark 3.5.9, and Python 3.10 or newer. Java 17 is also a supported, smoke-tested runtime. When Maven embeds Spark on Java 17, set `JAVA_TOOL_OPTIONS=--add-opens=java.base/sun.nio.ch=ALL-UNNAMED`; PySpark's launcher supplies the necessary module options itself. Java 21 is not supported by Spark 3.5.9 and would require upgrading to Spark 4 and Scala 2.13.
+The supported baseline is Java 11, Scala 2.12, Spark/PySpark 3.5.10, and Python 3.10 or newer. Java 17 is also a supported, smoke-tested runtime. When Maven embeds Spark on Java 17, set `JAVA_TOOL_OPTIONS=--add-opens=java.base/sun.nio.ch=ALL-UNNAMED`; PySpark's launcher supplies the necessary module options itself. Java 21 is not supported by Spark 3.5.10 and would require upgrading to Spark 4 and Scala 2.13.
 
 ## Coding Style & Naming Conventions
 

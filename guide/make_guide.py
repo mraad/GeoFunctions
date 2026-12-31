@@ -252,8 +252,8 @@ def fig_arcpy():
 def fig_pairing():
     ax = diagram(7.2, 2.9)
     rows = [("ArcGIS Pro 3.5 and earlier", "Spark 3.5, Scala 2.12", f"geofunctions-{VERSION}.jar", GREEN),
-            ("ArcGIS Pro 3.7", "Spark 4.1, Scala 2.13", f"geofunctions-{VERSION}-2.13.jar", GREEN),
-            ("PySpark 3.5.9", "Spark 3.5.9, Scala 2.12", f"geofunctions-{VERSION}.jar", GREEN),
+            ("ArcGIS Pro 3.8", "Spark 4.2, Scala 2.13", f"geofunctions-{VERSION}-2.13.jar", GREEN),
+            ("PySpark 3.5.10", "Spark 3.5.10, Scala 2.12", f"geofunctions-{VERSION}.jar", GREEN),
             ("PySpark 4.3.0", "Spark 4.3.0, Scala 2.13", f"geofunctions-{VERSION}-2.13.jar", GREEN)]
     for i, (a, b, c, color) in enumerate(rows):
         y = 0.77 - i * 0.25
@@ -263,7 +263,7 @@ def fig_pairing():
         arrow(ax, (0.29, y + 0.085), (0.36, y + 0.085))
         arrow(ax, (0.63, y + 0.085), (0.70, y + 0.085))
     figure("pairing", "Use the jar that matches the Scala version of your Spark",
-           "Pro 3.5 and PySpark 3.5.9 use the Scala 2.12 jar. Pro 3.7 and PySpark 4.3.0 use the Scala 2.13 jar.")
+           "Pro 3.5 and PySpark 3.5.10 use the Scala 2.12 jar. Pro 3.8 and PySpark 4.3.0 use the Scala 2.13 jar.")
 
 
 def fig_release():
