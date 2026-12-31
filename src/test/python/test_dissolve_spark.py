@@ -96,6 +96,22 @@ class DissolveSparkTest(unittest.TestCase):
             cell=5000.0)
         self.assertAlmostEqual(90998.078, sum(areas), delta=1.0)
 
+    def test_join_qr_rejects_a_qr_column_built_with_another_cell(self):
+        import geofunctions as gf
+        gf.st_register_functions()
+        lhs = self.spark.sql("select id a, st_point(id * 250D - 1995D, 5D) geom from range(20)")
+        rhs = self.spark.sql("select id b, st_rect(id * 250D - 2000D, 0D, id * 250D - 1800D, 100D) geom from range(20)")
+
+        def prepared(dist):
+            return (lhs.withColumn("qr", gf.qr_envp_explode("geom", 100.0, dist)),
+                    rhs.withColumn("qr", gf.qr_envp_explode("geom", 100.0, dist)))
+        for broadcast in (None, "rhs"):
+            for dist in (0.0, 30.0):
+                a, b = prepared(dist)
+                self.assertEqual(20, gf.join_qr(a, b, 100.0, dist, oper="intersects", broadcast=broadcast).count())
+            with self.assertRaisesRegex(Exception, "was not built with cell=1000.0"):
+                gf.join_qr(*prepared(0.0), 1000.0, oper="intersects", broadcast=broadcast).count()
+
     def test_separate_polygons_stay_separate(self):
         self.assertEqual([100.0, 100.0], self.dissolve(
             "POLYGON ((1000 1000, 1010 1000, 1010 1010, 1000 1010, 1000 1000))",

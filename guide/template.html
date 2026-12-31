@@ -403,7 +403,7 @@ trips.where(col("t_pickup_qr").isin(cells)).where(st_dwithin("t_pickuploc", cent
 <tr><td><code>oper</code></td><td><code>none</code> (default), <code>contains</code>, <code>crosses</code>, <code>equals</code>, <code>intersects</code> or <code>intersection</code>, <code>overlaps</code>, <code>touches</code>, <code>within</code>.</td></tr>
 <tr><td><code>acceleration</code></td><td><code>mild</code> (default), <code>medium</code>, <code>hot</code>.</td></tr>
 <tr><td><code>lhs_geom</code>, <code>rhs_geom</code></td><td>The geometry column of each side. The default is <code>geom</code>.</td></tr>
-<tr><td><code>qr</code></td><td>The name of the QR column. The default is <code>qr</code>.</td></tr>
+<tr><td><code>qr</code></td><td>The name of the QR column. The default is <code>qr</code>. If the column exists, the join uses it. The job stops if the column has a different cell size.</td></tr>
 </tbody></table></div>
 <div class="note"><b>NOTE</b><code>disjoint</code> is not supported. The join finds only pairs with envelopes that overlap, so it cannot find all disjoint pairs.</div>
 <h3>11.4 Select the cell size</h3>
@@ -512,7 +512,7 @@ df = to_spark("my_fc", fields="*")                       # all fields
 df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Population &gt; 100000")</code></pre>
 <p>The geometry column keeps the name that it has in the feature class. The result keeps Z and M. An empty feature class gives an empty DataFrame.</p>
 <h3>14.4 Errors from the bridge</h3>
-<p>These checks run before the function deletes the existing target. Thus an incorrect call does not remove your data.</p>
+<p>The function writes the new data first. Then it deletes the existing target. Thus an incorrect call or a failed write does not remove your data.</p>
 <div class="scroll"><table>
 <thead><tr><th>Function</th><th>Condition</th><th>Result</th></tr></thead>
 <tbody>
@@ -582,7 +582,7 @@ df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Popul
 <tr><td><code>./gf.sh</code></td><td>Two jars and the zip in <code>release/</code>. It deletes <code>release/</code> first.</td></tr>
 <tr><td><code>mvn -P spark-4.3 clean package</code></td><td>The Spark 4.3 jar only.</td></tr>
 </tbody></table></div>
-<div class="caution"><b>CAUTION</b>Edit the version only in <code>pom.xml</code>. The build writes it to <code>pyproject.toml</code> and removes comments from that file. Do not put a real version in a notebook: <code>gf.sh</code> stops if it finds one.</div>
+<div class="caution"><b>CAUTION</b>Edit the version only in <code>pom.xml</code>. The build writes it to <code>pyproject.toml</code>. Do not put a real version in a notebook: <code>gf.sh</code> stops if it finds one.</div>
 <h3>17.4 Run the tests</h3>
 <div class="scroll"><table>
 <thead><tr><th>Test</th><th>Command</th><th>Needs</th></tr></thead>

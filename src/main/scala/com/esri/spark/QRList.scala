@@ -46,7 +46,7 @@ object QRListObj extends Serializable {
   /** [[cells]] for a WKT geometry. */
   final def cellsWkt(wkt: String, cell: Double, dist: Double): Array[Long] = {
     val bytes = STFromTextObj.eval(UTF8String.fromString(wkt))
-    require(bytes.nonEmpty, s"invalid WKT: $wkt")
+    require(bytes != null, s"invalid WKT: $wkt")
     cells(bytes, cell, dist)
   }
 }

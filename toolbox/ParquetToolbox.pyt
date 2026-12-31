@@ -165,6 +165,7 @@ class ExportTool(object):
             'OID': pa.int64(),
             'Date': pa.timestamp('s'),
             'Double': pa.float64(),
+            'BigInteger': pa.int64(),
             'Integer': pa.int64(),
             'Single': pa.float32(),
             'SmallInteger': pa.int16(),
@@ -247,6 +248,10 @@ class ExportTool(object):
                     arcpy.AddError(str(e))
                     return
         else:
+            # Old part files would be read together with the new ones.
+            if os.path.isdir(prq_path) and any(n.startswith("part-") for n in os.listdir(prq_path)):
+                arcpy.AddError(f"Folder {prq_path} already has part- files !")
+                return
             os.makedirs(prq_path, exist_ok=True)
             filesystem = fs.LocalFileSystem()
 

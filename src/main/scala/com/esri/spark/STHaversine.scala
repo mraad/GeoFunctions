@@ -21,7 +21,8 @@ object STHaversineObj extends Serializable {
     val a = sinLat2 * sinLat2 +
       sinLon2 * sinLon2 *
         FastMath.cos(FastMath.toRadians(lat1)) * FastMath.cos(FastMath.toRadians(lat2))
-    12756274.0 * FastMath.atan2(FastMath.sqrt(a), FastMath.sqrt(1.0 - a))
+    // Rounding can put a just above 1 for antipodal points.
+    12756274.0 * FastMath.atan2(FastMath.sqrt(a), FastMath.sqrt(FastMath.max(0.0, 1.0 - a)))
   }
 }
 

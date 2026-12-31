@@ -18,7 +18,8 @@ object STUnionColObj extends Serializable {
       case 0 =>
         Array.emptyByteArray
       case 1 =>
-        arr.getBinary(0)
+        // The union of several cleans each of them; one alone must not differ.
+        STSimplifyObj.eval(arr.getBinary(0), wkid)
       case _ =>
         val cur = ArrayDataGeometryCursor(arr)
         val res = OperatorUnion.local.execute(

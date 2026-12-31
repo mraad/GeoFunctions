@@ -110,11 +110,10 @@ object KnnJoinProcessor extends Serializable {
     val rhsRows = rhs.collect().filter(r => !r.isNullAt(gr))
     val sc = lhs.sparkSession.sparkContext
     val rhsValues = sc.broadcast(rhsRows.map(r => r.toSeq.toArray))
-    val rhsGeoms = sc.broadcast(rhsRows.map(_.getAs[Array[Byte]](gr)))
     val schema = StructType(lhs.schema.fields ++ rhs.schema.fields :+ StructField(distance, DoubleType, nullable = false))
     lhs.mapPartitions { rows =>
-      lazy val index = new Index(rhsGeoms.value)
       val values = rhsValues.value
+      lazy val index = new Index(values.map(_(gr).asInstanceOf[Array[Byte]]))
       rows.flatMap { row =>
         if (row.isNullAt(gl)) Iterator.empty
         else {

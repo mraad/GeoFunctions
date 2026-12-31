@@ -14,6 +14,7 @@ try:
     )
 except ImportError:  # PySpark 3.x
     from pyspark.sql.column import Column, _to_java_column as _spark_to_java_column
+from pyspark.sql import functions as _F
 from pyspark.sql.functions import lit, array, explode, col, collect_list, broadcast as _broadcast
 
 
@@ -1287,7 +1288,7 @@ def qr_envp_explode(
     """
     return explode(
         qr_envp(geom, cell, dist)
-    ).alias("qr", metadata={"cell": cell, "dist": dist})
+    ).alias("qr")
 
 
 def qr_envp_geom_explode(
@@ -1311,7 +1312,7 @@ def qr_envp_geom_explode(
     """
     return explode(
         qr_envp_geom(geom, cell, dist, wkid)
-    ).alias("qr", metadata={"cell": cell, "dist": dist})
+    ).alias("qr")
 
 
 def qr_geom(
@@ -1429,7 +1430,7 @@ def qr_geom_explode(
     """
     return explode(
         qr_geom(geom, cell, dist, wkid)
-    ).alias("qr", metadata={"cell": cell, "dist": dist, "wkid": wkid})
+    ).alias("qr")
 
 
 def qr_list(
@@ -1513,7 +1514,7 @@ def qr_list_explode(
     """
     return explode(
         qr_list(geom, cell, dist)
-    ).alias("qr", metadata={"cell": cell, "dist": dist})
+    ).alias("qr")
 
 
 def qr_count(
@@ -2455,6 +2456,20 @@ def st_cliplinedist(
     return clip_line_dist(line, cell, dist)
 
 
+def _check_qr_cell(df: DataFrame, qr: str, cell: float) -> DataFrame:
+    """Fail on a row whose existing qr was not built with this cell: the join would lose its matches."""
+    c = col(f"`{qr.replace('`', '``')}`")
+    q = _F.shiftright(c.getField("qr"), 32)
+    r = _F.shiftright(_F.shiftleft(c.getField("qr"), 32), 32)
+    fits = (
+        q.between(_F.floor(c.getField("xmin") / cell), _F.floor(c.getField("xmax") / cell))
+        & r.between(_F.floor(c.getField("ymin") / cell), _F.floor(c.getField("ymax") / cell))
+    )
+    message = f"column {qr!r} was not built with cell={cell}; drop it, or join with the cell it was built with"
+    # A null qr stays: the join drops it.
+    return df.where(_F.when(~fits, _F.raise_error(lit(message)).cast("boolean")).otherwise(True))
+
+
 def join_qr(
         lhs: DataFrame,
         rhs: DataFrame,
@@ -2481,7 +2496,8 @@ def join_qr(
     :type cell: float
     :param dist: The QR offset/padding distance in meters. Default is 0.0
     :type dist: float
-    :param qr: The name of the QR field in the dataframes. Default is "qr"
+    :param qr: The name of the QR field in the dataframes. Default is "qr". An existing field is
+        reused; the job fails if it was built with a different cell
     :type qr: str
     :param oper: Spatial operation: "none", "contains", "crosses", "equals",
         "intersects"/"intersection", "overlaps", "touches", or "within".
@@ -2553,10 +2569,14 @@ def join_qr(
         if lhs_geom not in lhs.columns:
             raise ValueError(f"missing {lhs_geom!r} geometry column in LHS dataframe")
         lhs = lhs.withColumn(qr, qr_envp_explode(lhs_geom, cell, dist))
+    else:
+        lhs = _check_qr_cell(lhs, qr, cell)
     if qr not in rhs.columns:
         if rhs_geom not in rhs.columns:
             raise ValueError(f"missing {rhs_geom!r} geometry column in RHS dataframe")
         rhs = rhs.withColumn(qr, qr_envp_explode(rhs_geom, cell, dist))
+    else:
+        rhs = _check_qr_cell(rhs, qr, cell)
 
     if oper != "none":
         if lhs_geom not in lhs.columns:
@@ -2692,6 +2712,28 @@ def _arrow_table(pdf, schema=None):
     return tab.cast(pa.schema(fields, metadata=tab.schema.metadata))
 
 
+def _write_dataset(copy, tab, workspace: str, name: str) -> None:
+    """Write tab as a new dataset, then swap it in, so that a failed write keeps the existing one."""
+    import arcpy
+
+    target = os.path.join(workspace, name)
+    if not arcpy.Exists(target):
+        copy(tab, target)
+        return
+    temp = arcpy.CreateUniqueName(f"{name}_new", workspace)
+    try:
+        copy(tab, temp)
+        arcpy.management.Delete(target)
+    except Exception:
+        if arcpy.Exists(temp):
+            arcpy.management.Delete(temp)
+        raise
+    # Copied, not renamed: Esri does not document Rename for the memory workspace. If this copy
+    # fails, temp still holds the new data.
+    copy(temp, target)
+    arcpy.management.Delete(temp)
+
+
 def to_feature_table(
         df: DataFrame,
         feature_table_name: str,
@@ -2723,11 +2765,7 @@ def to_feature_table(
     pdf = df.toPandas()
     if pdf.empty:
         raise ValueError(f"cannot write {feature_table_name!r}: the dataframe has no rows")
-    tab = _arrow_table(pdf)
-    fc = os.path.join(workspace, feature_table_name)
-    if arcpy.Exists(fc):
-        arcpy.management.Delete(fc)
-    arcpy.management.CopyRows(tab, fc)
+    _write_dataset(arcpy.management.CopyRows, _arrow_table(pdf), workspace, feature_table_name)
 
 
 def to_feature_class(
@@ -2793,11 +2831,7 @@ def to_feature_class(
     if shape_index < 0:
         raise ValueError("failed to create the SHAPE column for ArcGIS export")
     schema = schema.set(shape_index, pa_shape)
-    tab = _arrow_table(pdf, schema)
-    fc = os.path.join(workspace, feature_class_name)
-    if arcpy.Exists(fc):
-        arcpy.management.Delete(fc)
-    arcpy.management.CopyFeatures(tab, fc)
+    _write_dataset(arcpy.management.CopyFeatures, _arrow_table(pdf, schema), workspace, feature_class_name)
 
 
 def to_spark(

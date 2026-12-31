@@ -3,9 +3,19 @@ package com.esri
 import com.esri.core.geometry.Geometry.Type
 import com.esri.core.geometry.{Geometry, OperatorExportToWkb, OperatorImportFromWkb, Point, ShapeExportFlags, ShapeImportFlags}
 
+import org.apache.spark.sql.catalyst.util.ArrayData
+
 import java.nio.{ByteBuffer, ByteOrder}
 
 package object spark {
+
+  implicit class ArrayDataImplicits(val arr: ArrayData) extends AnyVal {
+    final def hasNull: Boolean = {
+      var i = arr.numElements() - 1
+      while (i >= 0 && !arr.isNullAt(i)) i -= 1
+      i >= 0
+    }
+  }
 
   implicit class GeometryImplicits(val geometry: Geometry) extends AnyVal {
     @inline

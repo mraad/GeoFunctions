@@ -1,7 +1,7 @@
 # Run the ArcGIS Pro tests on a machine with Pro and a spark_esri conda env. Nothing is installed:
 # the release zip is unpacked into a temp folder, and that folder is removed at the end.
 #
-#   powershell -ExecutionPolicy Bypass -File <repo>\src\test\pro\run.ps1 -Version 0.41 [-Mode pro] [-Shp <gps.shp folder>]
+#   powershell -ExecutionPolicy Bypass -File <repo>\src\test\pro\run.ps1 -Version 0.42 [-Mode pro] [-Shp <gps.shp folder>]
 #
 # -Mode pip uses the env's pip PySpark. -Mode pro uses the Spark that ships with Pro.
 # Run ./gf.sh first: this reads release\geofunctions-<Version>.zip.
@@ -19,6 +19,7 @@ try {
   Expand-Archive "$t\wheel.zip" "$t\wheel"
   Copy-Item -Recurse "$repo\src\test\resources\Shapes.gdb" "$t\bundle\Shapes.gdb"
   Copy-Item "$repo\src\test\resources\make_shapes_gdb.py","$repo\src\test\pro\pro_smoke.py","$repo\src\test\pro\pro_arcpy.py" $t
+  Copy-Item "$repo\toolbox\*.pyt" $t
   if ($Shp) { Copy-Item "$Shp\gps.*" "$t\bundle" }
 
   $py = Join-Path $env:LOCALAPPDATA 'ESRI\conda\envs\spark_esri\python.exe'

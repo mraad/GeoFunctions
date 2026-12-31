@@ -307,6 +307,98 @@ def raises_keeping_target(name, df):
     return run
 
 
+def t_failed_write_keeps_target():
+    df = wkt_df([(7, POINT)])
+    copies = {"CopyFeatures": df.to_feature_class, "CopyRows": df.drop("geom").to_feature_table}
+    for tool, write in copies.items():
+        name = "x_fail_" + tool
+        kwargs = {"sp_ref": 3857} if tool == "CopyFeatures" else {}
+        write(name, workspace=gdb, **kwargs)
+        real = getattr(arcpy.management, tool)
+
+        def half(tab, path):
+            real(tab, path)
+            raise RuntimeError("write failed")
+
+        setattr(arcpy.management, tool, half)
+        try:
+            write(name, workspace=gdb, **kwargs)
+            raise AssertionError("no RuntimeError")
+        except RuntimeError:
+            pass
+        finally:
+            setattr(arcpy.management, tool, real)
+        assert rows_of(os.path.join(gdb, name), ["id"]) == [(7,)], "the existing dataset changed"
+    left = [d for d in arcpy.ListFeatureClasses("x_fail*") + arcpy.ListTables("x_fail*") if "_new" in d]
+    assert not left, left
+    return "old rows kept, no temporary dataset left"
+
+
+def t_overwrite_in_memory():
+    for i in (1, 2):
+        wkt_df([(i, POINT)]).to_feature_class("mem_twice", sp_ref=3857, workspace="memory")
+        spark.sql(f"SELECT {i}L AS id").to_feature_table("mem_tbl_twice", workspace="memory")
+    got = [rows_of(os.path.join("memory", n), ["id"]) for n in ("mem_twice", "mem_tbl_twice")]
+    assert got == [[(2,)], [(2,)]], got
+    return got
+
+
+arcpy.env.workspace = gdb
+check("a failed write keeps the existing dataset", t_failed_write_keeps_target)
+check("overwrite in the memory workspace", t_overwrite_in_memory)
+
+
+# --- the toolboxes keep existing data
+def load_toolbox(name):
+    from importlib.machinery import SourceFileLoader
+    from importlib.util import module_from_spec, spec_from_loader
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), name + ".pyt")
+    mod = module_from_spec(spec_from_loader(name, SourceFileLoader(name, path)))
+    mod.__loader__.exec_module(mod)
+    return mod
+
+
+def params(*values):
+    from types import SimpleNamespace
+    return [SimpleNamespace(value=v, valueAsText=str(v), symbology=None) for v in values]
+
+
+def t_extent_toolbox():
+    from types import SimpleNamespace
+    from unittest.mock import patch
+    tb = load_toolbox("ExtentToolbox")
+    sr = arcpy.SpatialReference(3857)
+    no_project = SimpleNamespace(activeMap=SimpleNamespace(listLayers=list))
+    with patch.object(arcpy.mp, "ArcGISProject", lambda _: no_project):
+        for tool, good, bad, tail in ((tb.XYMinMax(), "0, 0, 10, 20", "0 0 10", (True,)),
+                                      (tb.XYTool(), "3, 4", "3 four", ("", True))):
+            fc = os.path.join("memory", type(tool).__name__)
+            for text in (good, bad):
+                tool.execute(params(None, text, sr, type(tool).__name__, *tail), None)
+                n = int(arcpy.management.GetCount(fc)[0])
+                assert n == 1, f"{type(tool).__name__} {text!r}: {n} rows"
+    ext = arcpy.Describe(os.path.join("memory", "XYMinMax")).extent
+    assert (ext.XMin, ext.YMin, ext.XMax, ext.YMax) == (0, 0, 10, 20), ext
+    return "bad text keeps the layer"
+
+
+def t_export_twice():
+    import pyarrow.parquet as pq
+    spark.range(5).selectExpr("id AS n").to_feature_table("x_export", workspace=gdb)
+    out = os.path.join(work, "x_export.parquet")
+    tool = load_toolbox("ParquetToolbox").ExportTool()
+    tool.execute(params(os.path.join(gdb, "x_export"), out, False, "WKB", 1), None)
+    first = sorted(os.listdir(out))
+    assert len(first) == 5, first
+    tool.execute(params(os.path.join(gdb, "x_export"), out, False, "WKB", 100), None)
+    assert sorted(os.listdir(out)) == first
+    assert sum(pq.read_table(os.path.join(out, p)).num_rows for p in first) == 5
+    return "the second export is refused"
+
+
+check("ExtentToolbox keeps the layer on bad text", t_extent_toolbox)
+check("ParquetToolbox refuses a folder with part files", t_export_twice)
+
 check("to_feature_class null geometry raises", raises_keeping_target("x_null", spark.sql(
     f"SELECT 1L AS id, ST_FROMTEXT('{POINT}') AS geom UNION ALL SELECT 2L, CAST(NULL AS BINARY)")))
 check("to_feature_class no rows raises", raises_keeping_target("x_empty", wkt_df([(1, POINT)]).filter("id < 0")))

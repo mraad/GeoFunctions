@@ -65,6 +65,7 @@ class GeoFunctionsTest(unittest.TestCase):
         with (
             patch.object(gf, "_get_active_spark_context", return_value=SimpleNamespace(_jvm=jvm)),
             patch.object(gf, "qr_envp_explode", side_effect=lambda *args: ("qr", args)),
+            patch.object(gf, "_check_qr_cell", side_effect=lambda df, *_: df),
             patch.object(gf, "DataFrame", side_effect=lambda jdf, session: (jdf, session)),
         ):
             result = gf.join_qr(lhs, rhs, 10, 2, oper="intersection")
@@ -121,6 +122,23 @@ class GeoFunctionsTest(unittest.TestCase):
         self.assertEqual(pa.string(), tab.schema.field("s").type)
         self.assertEqual({b"k": b"v"}, tab.schema.field("SHAPE").metadata)
         self.assertEqual("abc", tab.column("s")[0].as_py())
+
+    def test_a_failed_write_keeps_the_existing_dataset(self):
+        data = {"gdb/t": "old"}
+        management = SimpleNamespace(Delete=data.pop)
+        arcpy = SimpleNamespace(Exists=data.__contains__, management=management,
+                                CreateUniqueName=lambda name, ws: f"{ws}/{name}")
+
+        def broken(tab, path):
+            data[path] = "half"
+            raise RuntimeError("disk full")
+
+        with patch.dict("sys.modules", arcpy=arcpy):
+            with self.assertRaisesRegex(RuntimeError, "disk full"):
+                gf._write_dataset(broken, "new", "gdb", "t")
+            self.assertEqual({"gdb/t": "old"}, data)
+            gf._write_dataset(lambda tab, path: data.update({path: data.get(tab, tab)}), "new", "gdb", "t")
+            self.assertEqual({"gdb/t": "new"}, data)
 
     def test_wkb_families_group_single_and_multi_part(self):
         def wkb(code, order=1):

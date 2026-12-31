@@ -23,8 +23,9 @@ object STFromTextObj extends Serializable {
     ) match {
       case Success(g) =>
         g.bytes
+      // Not an empty array: that is no WKB, and the next function would fail on it.
       case _ =>
-        Array.empty
+        null
     }
   }
 }
@@ -34,7 +35,7 @@ final case class STFromText(children: Seq[Expression])
 
   override def foldable: Boolean = children.forall(_.foldable)
 
-  override def nullable: Boolean = children.exists(_.nullable)
+  override def nullable: Boolean = true
 
   override def inputTypes: Seq[DataType] = Seq(
     StringType,
@@ -70,6 +71,7 @@ final case class STFromText(children: Seq[Expression])
         ${CodeGenerator.javaType(dataType)} ${ev.value} = ${CodeGenerator.defaultValue(dataType)};
         if (!${ev.isNull}) {
           ${ev.value} = $objEval;
+          ${ev.isNull} = ${ev.value} == null;
         }
         """)
   }

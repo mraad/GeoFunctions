@@ -1,7 +1,6 @@
 package com.esri.spark
 
 import com.esri.core.geometry.Envelope2D
-import org.apache.commons.math3.util.FastMath
 import org.apache.spark.sql.catalyst.InternalRow
 import org.apache.spark.sql.catalyst.expressions.codegen.Block.BlockHelper
 import org.apache.spark.sql.catalyst.expressions.codegen.{CodeGenerator, CodegenContext, ExprCode}
@@ -9,15 +8,13 @@ import org.apache.spark.sql.catalyst.expressions.{Expression, ImplicitCastInputT
 import org.apache.spark.sql.types._
 
 object QRFromGeomObj extends Serializable {
-
+  /** The cell of the envelope's lower-left corner; null for an empty geometry, which is in no cell. */
   final def eval(bytes: Array[Byte],
                  cell: Double
-                ): Long = {
+                ): java.lang.Long = {
     val envp = new Envelope2D()
     bytes.geom.queryEnvelope2D(envp)
-    val q = FastMath.floor(envp.xmin / cell).toLong << 32
-    val r = FastMath.floor(envp.ymin / cell).toLong & 0xFFFFFFFFL
-    q | r
+    if (envp.isEmpty) null else QRIntersectObj.eval(envp.xmin, envp.ymin, cell)
   }
 }
 
@@ -26,7 +23,7 @@ final case class QRFromGeom(children: Seq[Expression])
 
   override def foldable: Boolean = children.forall(_.foldable)
 
-  override def nullable: Boolean = children.exists(_.nullable)
+  override def nullable: Boolean = true
 
   override def inputTypes: Seq[DataType] = Seq(
     BinaryType,
@@ -65,6 +62,7 @@ final case class QRFromGeom(children: Seq[Expression])
 
     val obj = QRFromGeomObj.getClass.getName.stripSuffix("$")
     val objEval = s"$obj.eval($valueH,$valueL)"
+    val boxed = ctx.freshName("qr")
     ev.copy(code =
       code"""
         ${codeH.code}
@@ -72,7 +70,9 @@ final case class QRFromGeom(children: Seq[Expression])
         boolean ${ev.isNull} = ${codeH.isNull} || ${codeL.isNull};
         ${CodeGenerator.javaType(dataType)} ${ev.value} = ${CodeGenerator.defaultValue(dataType)};
         if (!${ev.isNull}) {
-          ${ev.value} = $objEval;
+          Long $boxed = $objEval;
+          ${ev.isNull} = $boxed == null;
+          if (!${ev.isNull}) ${ev.value} = $boxed;
         }
         """)
   }

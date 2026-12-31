@@ -12,17 +12,15 @@ object QRContainsGeomObj extends Serializable {
                  cell: Double,
                  bytes: Array[Byte]
                 ): Boolean = {
+    QRIntersectObj.validateCell(cell)
     val envp2D = new Envelope2D()
     bytes.geom.queryEnvelope2D(envp2D)
-    val q1 = (envp2D.xmin / cell).floor.toLong
-    val r1 = (envp2D.ymin / cell).floor.toLong
-    val q2 = (envp2D.xmax / cell).floor.toLong
-    val r2 = (envp2D.ymax / cell).floor.toLong
-    val qr1 = (q1 << 32) | (r1 & 0xFFFFFFFFL)
-    val qr2 = (q2 << 32) | (r2 & 0xFFFFFFFFL)
-    qr1 == qr && qr2 == qr
+    // Compared as doubles: an index too large for a qr, or the NaN of an empty geometry, equals no cell.
+    val q = (qr >> 32).toDouble
+    val r = qr.toInt.toDouble
+    Math.floor(envp2D.xmin / cell) == q && Math.floor(envp2D.xmax / cell) == q &&
+      Math.floor(envp2D.ymin / cell) == r && Math.floor(envp2D.ymax / cell) == r
   }
-
 }
 
 final case class QRContainsGeom(children: Seq[Expression])

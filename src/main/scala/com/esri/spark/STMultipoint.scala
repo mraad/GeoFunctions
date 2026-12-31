@@ -11,6 +11,7 @@ import org.apache.spark.sql.types._
 
 object STMultipointObj extends Serializable {
   final def eval(arr: ArrayData): Array[Byte] = {
+    if (arr.hasNull) return null
     val mp = new MultiPoint()
     val n = arr.numElements()
     var i = 0
@@ -31,7 +32,8 @@ final case class STMultipoint(children: Seq[Expression])
 
   override def foldable: Boolean = children.forall(_.foldable)
 
-  override def nullable: Boolean = children.exists(_.nullable)
+  // A null element gives null.
+  override def nullable: Boolean = true
 
   override def inputTypes: Seq[DataType] = Seq(
     ArrayType(BinaryType, containsNull = false),
@@ -67,6 +69,7 @@ final case class STMultipoint(children: Seq[Expression])
         ${CodeGenerator.javaType(dataType)} ${ev.value} = ${CodeGenerator.defaultValue(dataType)};
         if (!${ev.isNull}) {
           ${ev.value} = $objEval;
+          ${ev.isNull} = ${ev.value} == null;
         }
         """)
   }

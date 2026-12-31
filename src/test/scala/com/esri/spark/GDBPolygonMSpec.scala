@@ -26,7 +26,7 @@ class GDBPolygonMSpec extends AnyFlatSpec with Matchers {
     Array(0.0, 0.0, 100.0, 7.0,
       1.0, 1.0, 200.0, 9.0))
 
-  private def decoded: Polygon = GDBPolygonMObj.eval(row).geom.asInstanceOf[Polygon]
+  private def decoded: Polygon = GDBPolygonM(Nil).decode(row).geom.asInstanceOf[Polygon]
 
   "GDB_POLYGONM" should "carry the measure in M, not in Z" in {
     val p = decoded
@@ -65,7 +65,7 @@ class GDBPolygonMSpec extends AnyFlatSpec with Matchers {
         1.0, 1.0, 20.0, 2.0,
         5.0, 5.0, 30.0, 3.0,
         6.0, 6.0, 40.0, 4.0))
-    val p = GDBPolygonMObj.eval(two).geom.asInstanceOf[Polygon]
+    val p = GDBPolygonM(Nil).decode(two).geom.asInstanceOf[Polygon]
     p.getPathCount shouldBe 2
     p.getPointCount shouldBe 4
     p.getPoint(2).getM shouldBe 3.0 +- 1e-9
