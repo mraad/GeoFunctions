@@ -1167,7 +1167,7 @@ k-nearest-neighbour join.
 ### pairwise_dissolve(buf, cell, dist, wkid, cell_mul, breaker, geom_name)
 Dissolve a DataFrame by cell using a progressive multi-resolution approach.
 
-Performs iterative spatial dissolve operations with progressively increasing cell sizes. Separates polygons fully contained in a QR cell from those spanning multiple cells for efficient processing. Each dissolved polygon is returned once and keeps its holes. The result has one column, the geometry. A `dist` of 0 uses a margin of `cell * 1e-6`, because clipping needs one to see that a polygon crosses a cell edge. Polygons that still cross an edge after `breaker` rounds are merged in one final pass with no grid; anything crossing x=0 or y=0 always takes this path, since 0 is a cell edge at every size.
+Performs iterative spatial dissolve operations with progressively increasing cell sizes. Separates polygons fully contained in a QR cell from those spanning multiple cells for efficient processing. Each dissolved polygon is returned once and keeps its holes. The result has one column, the geometry. A `dist` of 0 uses a margin of `cell * 1e-6`, because clipping needs one to see that a polygon crosses a cell edge. Polygons that still cross an edge after `breaker` rounds are merged in one final pass with no grid; anything crossing or within twice the margin of x=0 or y=0 always takes this path, since 0 is a cell edge at every size. Polygons that touch at a point can come out merged or separate, depending on `cell` and `dist`, where the gap next to that point is smaller than the tolerance of `wkid`.
 
 **Parameters:**
 - `buf` (DataFrame): DataFrame with polygons to dissolve

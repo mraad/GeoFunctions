@@ -2925,12 +2925,15 @@ def pairwise_dissolve(
         :return: A new dataframe with the dissolved polygons
         :rtype: DataFrame
         """
+        # The margin must be positive: with none, a fragment cut on its cell's edge looks
+        # complete, and a polygon crossing that edge stays split.
+        margin = max(dist, cell_ * 1e-6)
+        # Twice the margin, so that vertices moved by the union tolerance cannot matter.
+        clear = 2.0 * margin
         return (
             df
-            # Clip each polygon by its overlapping QR envp inflated by dist.
-            # The margin must be positive: with none, a fragment cut on its cell's edge looks
-            # complete, and a polygon crossing that edge stays split.
-            .withColumn("qr", qr_geom_explode("geom", cell_, max(dist, cell_ * 1e-6), wkid))
+            # Clip each polygon by its overlapping QR envp inflated by the margin.
+            .withColumn("qr", qr_geom_explode("geom", cell_, margin, wkid))
             # Get the QR and clipped geometry.
             .select("qr.qr", "qr.geom")
             # Collect all the clipped geometries by QR.
@@ -2940,13 +2943,14 @@ def pairwise_dissolve(
             .select("qr", st_union_col("col", wkid).alias("geom"))
             # Multipart to single part; each part keeps its holes.
             .withColumn("geom", st_dump_explode("geom"))
-            # A part is done when its envelope lies in one cell, its home cell. Only that cell
-            # emits it: the dist margin also clips it into neighbouring cells, and those copies
-            # would come back every round. Parts that cross a cell edge go to the next round.
+            # A part is done when its envelope lies in one cell, its home cell, and is clear of
+            # the margin of every other cell. Nearer to an edge, a neighbouring cell also holds a
+            # slice of it, and can join that slice to another polygon across a gap smaller than
+            # the tolerance: the part would then come out twice, alone and inside the other one.
+            # All other parts go to the next round.
             .withColumn("ext", st_extent("geom"))
-            .withColumn("home", qr_fromxy("ext.xmin", "ext.ymin", cell_))
-            .withColumn("done", col("home") == qr_fromxy("ext.xmax", "ext.ymax", cell_))
-            .filter(~col("done") | (col("home") == col("qr")))
+            .withColumn("home", qr_fromxy(col("ext.xmin") - clear, col("ext.ymin") - clear, cell_))
+            .withColumn("done", col("home") == qr_fromxy(col("ext.xmax") + clear, col("ext.ymax") + clear, cell_))
             .localCheckpoint()
         )
 
@@ -2960,7 +2964,7 @@ def pairwise_dissolve(
     for _ in range(0, breaker):
         # Dissolved the dataframe by cell.
         res = _dissolve(buf, cell)
-        # Parts that cross a cell edge: dissolve again with bigger cells.
+        # Parts that cross or are near a cell edge: dissolve again with bigger cells.
         buf = res.filter(~col("done")).select("geom").localCheckpoint()
         # Parts that are done.
         res = res.filter(col("done")).select("geom").localCheckpoint()
@@ -2972,7 +2976,7 @@ def pairwise_dissolve(
             break
     else:
         # The circuit breaker is a resource limit, not permission to drop what still crosses a
-        # cell edge. A shape crossing x=0 or y=0 always lands here: floor(x/cell) has an edge at
+        # cell edge. A shape on or near x=0 or y=0 always lands here: floor(x/cell) has an edge at
         # 0 at every cell size. Its pieces overlap, so merge them with no grid at all.
         # shortcut: one task unions the whole remainder. At the default breaker the last round has
         # already merged it into a few huge cells; with a small breaker on big input, this needs
