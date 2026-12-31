@@ -87,6 +87,15 @@ class DissolveSparkTest(unittest.TestCase):
         self.assertEqual([10000.0], self.dissolve(
             "POLYGON ((99950 1000, 100050 1000, 100050 1100, 99950 1100, 99950 1000))", breaker=1))
 
+    def test_a_clip_edge_across_a_tiny_gap_does_not_duplicate_a_polygon(self):
+        # The first polygon is inside cell q=0 and touches the second at (4910, 1100). At x=4900,
+        # where cell q=1 clips both, the gap is 0.4 mm: the union there joins them, cell q=0 does not.
+        areas = self.dissolve(
+            "POLYGON ((4600 1000, 4910 1000, 4910 1100, 4600 1099.9876, 4600 1000))",
+            "POLYGON ((4500 1100, 5100 1100, 5100 1200, 4500 1200, 4500 1100))",
+            cell=5000.0)
+        self.assertAlmostEqual(90998.078, sum(areas), delta=1.0)
+
     def test_separate_polygons_stay_separate(self):
         self.assertEqual([100.0, 100.0], self.dissolve(
             "POLYGON ((1000 1000, 1010 1000, 1010 1010, 1000 1010, 1000 1000))",

@@ -434,7 +434,7 @@ trips.where(col("t_pickup_qr").isin(cells)).where(st_dwithin("t_pickuploc", cent
 <ol>
 <li>The function clips each polygon to the cells of the current size, with a margin.</li>
 <li>It merges the clipped polygons in each cell.</li>
-<li>It writes a merged part if the envelope of the part fits in one cell, and that cell is the home cell of the part. The home cell holds the lower-left corner of the envelope.</li>
+<li>It writes a merged part if the envelope of the part fits in one cell, and is not near an edge of that cell. The minimum distance to the edge is two times the margin.</li>
 <li>It sends the other parts to the next round. The cell size is then <code>cell * cell_mul</code>.</li>
 <li>After <code>breaker</code> rounds, it merges the remaining parts in one pass with no grid.</li>
 </ol>
@@ -604,7 +604,7 @@ df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Popul
 <li>Examine the exit code. The value <code>1</code> means that a test failed or a script stopped.</li>
 </ol>
 <p>The script installs nothing. It extracts the zip to a temporary folder and removes that folder at the end. It uses the <code>spark_esri</code> conda environment in <code>%LOCALAPPDATA%\ESRI\conda\envs</code>.</p>
-<h3 id="tests">17.5 Test record for version {{version}}</h3>
+<h3 id="tests">17.5 Test record for version 0.40</h3>
 <p>All runs on ArcGIS Pro 3.7.3 used the <code>spark_esri</code> environment and the files in the release zip. They ran as Python scripts, not in the ArcGIS Pro application.</p>
 <div class="scroll"><table>
 <thead><tr><th>Test</th><th>Spark 4.1.1-esri-1</th><th>PySpark 4.1.3</th></tr></thead>
