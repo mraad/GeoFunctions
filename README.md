@@ -44,10 +44,16 @@ Spark 4.3 and was tested on Pro's own Spark 4.2.0 through `spark_esri`: basic fu
 ran as Python scripts, not inside the Pro application; see `src/test/pro/run.ps1`. H3, the `shp`
 reader and the notebooks are not tested on 3.8.
 
-Use the Spark that ships with Pro 3.8. `createDataFrame` from a Python list, `rdd.map()` and `@udf`
-work, but `@udf` or `@pandas_udf` on a DataFrame made from a Python list failed in our tests with
-`Python worker exited unexpectedly`, also with PySpark 4.2.1. Build such a DataFrame with Spark SQL
-or read it from a file. Spark SQL and the GeoFunctions functions do not need a Python worker.
+Use the Spark that ships with Pro 3.8: `createDataFrame` from a Python list, `rdd.map()`, `@udf` and
+`@pandas_udf` work on it. On Windows, Spark stops a UDF whose input rows take more than 15 seconds,
+with `Python worker exited unexpectedly`. A UDF on a small DataFrame made from a Python list can also
+reach this limit. `spark_esri` 0.15 raises it; with an earlier version, set it yourself:
+
+```python
+spark_start(config={"spark.python.authenticate.socketTimeout": "1d"})
+```
+
+Spark SQL and the GeoFunctions functions do not need a Python worker.
 
 ### ArcGIS Pro 3.7 (deprecated)
 
