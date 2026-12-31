@@ -147,21 +147,22 @@ nav ol { columns:2; padding-left:26px; margin:8px 0; }
 </ul>
 
 <h2 id="versions">3. Versions and jars</h2>
-<p>The jar must match the Scala version of your Spark. The wheel works with all supported Spark versions: it declares <code>pyspark&gt;=3.5.9,&lt;5</code>.</p>
+<p>The jar must match the Scala version of your Spark. The wheel works with all supported Spark versions: it declares <code>pyspark&gt;=3.5.10,&lt;5</code>.</p>
 {{fig:pairing}}
 <div class="scroll"><table>
 <thead><tr><th>ArcGIS Pro</th><th>Spark in Pro</th><th>Jar</th><th>Status</th></tr></thead>
 <tbody>
 <tr><td>3.5 and earlier</td><td>3.5</td><td><code>geofunctions-{{version}}.jar</code> (Scala 2.12)</td><td>Supported. The arcpy helpers are not tested on 3.5.</td></tr>
 <tr><td>3.6</td><td></td><td></td><td>Does not work. Not tested again.</td></tr>
-<tr><td>3.7</td><td>4.1</td><td><code>geofunctions-{{version}}-2.13.jar</code> (Scala 2.13)</td><td>Tested on 3.7.3. See <a href="#tests">the test record</a>.</td></tr>
+<tr><td>3.7</td><td>4.1</td><td><code>geofunctions-{{version}}-2.13.jar</code> (Scala 2.13)</td><td>Deprecated. Use ArcGIS Pro 3.8. The last test was with version 0.40.</td></tr>
+<tr><td>3.8</td><td>4.2</td><td><code>geofunctions-{{version}}-2.13.jar</code> (Scala 2.13)</td><td>Tested on 3.8.1. See <a href="#tests">the test record</a>.</td></tr>
 </tbody></table></div>
-<p>ArcGIS Pro 3.7.3 has Spark 4.1.1, Scala 2.13, Java 17 and Python 3.13.</p>
+<p>ArcGIS Pro 3.8.1 has Spark 4.2.0, Scala 2.13, Java 21 and Python 3.13.</p>
 <div class="scroll"><table>
 <thead><tr><th>Build profile</th><th>Spark</th><th>Scala</th><th>Java</th><th>Note</th></tr></thead>
 <tbody>
-<tr><td><code>spark-3.5</code> (default)</td><td>3.5.9</td><td>2.12.21</td><td>11, also tested on 17</td><td>Java 21 is not supported.</td></tr>
-<tr><td><code>spark-4.3</code></td><td>4.3.0</td><td>2.13.18</td><td>17</td><td>This is the only Spark 4 build. Its jar also works on Spark 4.1.</td></tr>
+<tr><td><code>spark-3.5</code> (default)</td><td>3.5.10</td><td>2.12.21</td><td>11, also tested on 17</td><td>Java 21 is not supported.</td></tr>
+<tr><td><code>spark-4.3</code></td><td>4.3.0</td><td>2.13.18</td><td>17</td><td>This is the only Spark 4 build. Its jar also works on Spark 4.2.</td></tr>
 </tbody></table></div>
 <div class="caution"><b>CAUTION</b>A Scala 2.12 jar does not load on Spark 4. The job stops with <code>NoClassDefFoundError</code>. Use the 2.13 jar on Spark 4.</div>
 <h3>Release files</h3>
@@ -170,7 +171,7 @@ nav ol { columns:2; padding-left:26px; margin:8px 0; }
 <tbody>
 <tr><td><code>geofunctions-{{version}}.zip</code></td><td>Two jars, wheel, notebooks, toolboxes, sample data</td><td>ArcGIS Pro</td></tr>
 <tr><td><code>geofunctions-{{version}}.jar</code></td><td>Scala 2.12 jar</td><td>Spark 3.5.x, ArcGIS Pro 3.5</td></tr>
-<tr><td><code>geofunctions-{{version}}-2.13.jar</code></td><td>Scala 2.13 jar</td><td>Spark 4.x, ArcGIS Pro 3.7</td></tr>
+<tr><td><code>geofunctions-{{version}}-2.13.jar</code></td><td>Scala 2.13 jar</td><td>Spark 4.x, ArcGIS Pro 3.8</td></tr>
 </tbody></table></div>
 <p>Get the files from the <a href="https://github.com/mraad/GeoFunctions/releases">GitHub releases page</a>.</p>
 
@@ -188,8 +189,9 @@ nav ol { columns:2; padding-left:26px; margin:8px 0; }
 <li>Install the package:<pre><code>pip install .</code></pre></li>
 <li>Install the wheel from the zip file:<pre><code>pip install --no-deps &lt;path-to&gt;/geofunctions-{{version}}-py3-none-any.whl</code></pre></li>
 </ol>
-<p>On ArcGIS Pro 3.7, also do the procedure in <a href="#pro37">section 4.2</a>.</p>
-<h3 id="pro37">4.2 Replace Spark on ArcGIS Pro 3.7</h3>
+<p>On ArcGIS Pro 3.7 only, also do the procedure in <a href="#pro37">section 4.2</a>.</p>
+<h3 id="pro37">4.2 Replace Spark on ArcGIS Pro 3.7 (deprecated)</h3>
+<p>ArcGIS Pro 3.7 is deprecated. Use ArcGIS Pro 3.8 with the Spark that it contains.</p>
 <p>Spark 4.1.1 on Windows with Python 3.12 or higher stops each Python worker (SPARK-53759, Esri KB 000039267). Spark 4.1.2 has the correction. This failure has an effect on <code>createDataFrame</code> from a Python list, <code>rdd.map()</code>, <code>@udf</code> and <code>@pandas_udf</code>. The GeoFunctions functions and Spark SQL do not use a Python worker. Thus they work without this procedure.</p>
 <ol>
 <li>Install PySpark 4.1.3:<pre><code>pip install pyspark==4.1.3</code></pre></li>
@@ -199,7 +201,7 @@ nav ol { columns:2; padding-left:26px; margin:8px 0; }
 <div class="note"><b>NOTE</b><code>spark_esri</code> reads <code>SPARK_HOME</code> when you import it. A change after the import has no effect until the restart.</div>
 <h3>4.3 Install without ArcGIS Pro</h3>
 <ol>
-<li>Install PySpark 3.5.9 or 4.3.0:<pre><code>pip install pyspark==3.5.9</code></pre></li>
+<li>Install PySpark 3.5.10 or 4.3.0:<pre><code>pip install pyspark==3.5.10</code></pre></li>
 <li>Install the wheel:<pre><code>pip install --no-deps &lt;path-to&gt;/geofunctions-{{version}}-py3-none-any.whl</code></pre></li>
 <li>Download the jar that matches PySpark. See <a href="#versions">section 3</a>.</li>
 <li>Remove <code>SPARK_HOME</code> from your environment. On macOS and Linux, use this command:<pre><code>unset SPARK_HOME</code></pre></li>
@@ -530,7 +532,7 @@ df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Popul
 <tr><td>The WKB from arcpy is always 2D. Its WKT keeps Z and M.</td><td>Z and M are lost on read.</td><td><code>to_spark</code> asks for WKT on a Z or M source and parses it with <code>st_fromtext</code>.</td></tr>
 <tr><td><code>CopyFeatures</code> keeps the first geometry type.</td><td>Rows of other types are lost.</td><td><code>to_feature_class</code> stops with <code>ValueError</code>.</td></tr>
 </tbody></table></div>
-<div class="caution"><b>CAUTION</b>Versions 0.38 and earlier do not have these corrections. If you wrote or read data with these functions on those versions, examine your output. ArcGIS Pro 3.7 has pandas 3.0.0. Earlier versions of ArcGIS Pro are not tested.</div>
+<div class="caution"><b>CAUTION</b>Versions 0.38 and earlier do not have these corrections. If you wrote or read data with these functions on those versions, examine your output. ArcGIS Pro 3.7 and later have pandas 3. Earlier versions of ArcGIS Pro are not tested.</div>
 
 <h2 id="h3">15. H3</h2>
 <p>H3 is the only hexagonal index in the library. The H3 jar is not in the shaded jar, and ArcGIS Pro does not have it. You must add it.</p>
@@ -541,7 +543,7 @@ df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Popul
 </ol>
 {{fig:h3}}
 <div class="caution"><b>CAUTION</b>A driver-only classpath works with <code>local</code> and fails on other masters. If the jar is missing, the session starts, and the first H3 call stops with <code>NoClassDefFoundError: com/uber/h3core/H3Core</code>. Use <code>spark.jars</code>. It covers the driver and the executors.</div>
-<div class="note"><b>NOTE</b>H3 is not tested on ArcGIS Pro 3.7.</div>
+<div class="note"><b>NOTE</b>H3 is not tested on ArcGIS Pro 3.8.</div>
 
 <h2 id="performance">16. Performance</h2>
 <p>The folder <code>benchmarks/spatialbench/</code> runs the 12 queries of <a href="https://sedona.apache.org/spatialbench/queries/">SpatialBench</a> with GeoFunctions and with DuckDB. Read the <a href="../benchmarks/spatialbench/index.html">full report</a> for all measurements and conditions.</p>
@@ -604,20 +606,20 @@ df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Popul
 <li>Examine the exit code. The value <code>1</code> means that a test failed or a script stopped.</li>
 </ol>
 <p>The script installs nothing. It extracts the zip to a temporary folder and removes that folder at the end. It uses the <code>spark_esri</code> conda environment in <code>%LOCALAPPDATA%\ESRI\conda\envs</code>.</p>
-<h3 id="tests">17.5 Test record for version 0.40</h3>
-<p>All runs on ArcGIS Pro 3.7.3 used the <code>spark_esri</code> environment and the files in the release zip. They ran as Python scripts, not in the ArcGIS Pro application.</p>
+<h3 id="tests">17.5 Test record for version 0.43</h3>
+<p>All runs on ArcGIS Pro 3.8.1 used the Python environment and the Spark of ArcGIS Pro, <code>spark_esri</code>, and the files in the release zip. They ran as Python scripts, not in the ArcGIS Pro application.</p>
 <div class="scroll"><table>
-<thead><tr><th>Test</th><th>Spark 4.1.1-esri-1</th><th>PySpark 4.1.3</th></tr></thead>
+<thead><tr><th>Test</th><th>Spark 4.2.0-esri-1</th></tr></thead>
 <tbody>
-<tr><td><code>pro_smoke.py</code>: functions, joins, readers</td><td>45 passed, 0 failed</td><td>45 passed, 0 failed</td></tr>
-<tr><td><code>pro_arcpy.py</code>: arcpy bridge, layers written by ArcGIS</td><td>76 passed, 0 failed</td><td>76 passed, 0 failed</td></tr>
-<tr><td>Python unit tests, with 7 Spark dissolve tests</td><td>Not run: the tests remove <code>SPARK_HOME</code></td><td>17 passed, 0 failed</td></tr>
+<tr><td><code>pro_smoke.py</code>: functions, joins, readers</td><td>44 passed, 0 failed</td></tr>
+<tr><td><code>pro_arcpy.py</code>: arcpy bridge, layers written by ArcGIS</td><td>80 passed, 0 failed</td></tr>
 </tbody></table></div>
 <p>These items are not tested:</p>
 <ul>
 <li><code>to_feature_class(sp_ref=None)</code>. It needs the ArcGIS Pro application.</li>
 <li>The arcpy helpers on ArcGIS Pro 3.5.</li>
-<li>H3 and the notebooks on ArcGIS Pro 3.7.</li>
+<li>H3, the Shapefile reader and the notebooks on ArcGIS Pro 3.8.</li>
+<li>ArcGIS Pro 3.7. The last test was with version 0.40.</li>
 </ul>
 <h3>17.6 Add a function</h3>
 <ol>
@@ -652,7 +654,8 @@ df = to_spark("my_fc", fields=["OBJECTID", "SHAPE", "Name"], where_clause="Popul
 <tr><td><code>'JavaPackage' object is not callable</code></td><td><code>SPARK_HOME</code> points to a different Spark, or the jar is not loaded.</td><td>Remove <code>SPARK_HOME</code>. Examine <code>spark.jars</code>.</td></tr>
 <tr><td><code>Java gateway process exited before sending its port number</code></td><td>Colons in <code>--jars</code>, no <code>JAVA_HOME</code>, or no <code>HADOOP_HOME</code> on Windows.</td><td>Use commas in <code>--jars</code>. On ArcGIS Pro, use <code>spark_esri.spark_start</code>. It sets Java and Hadoop.</td></tr>
 <tr><td><code>HADOOP_HOME and hadoop.home.dir are unset</code></td><td>You started Spark directly on Windows.</td><td>Set <code>HADOOP_HOME</code> to <code>ArcGIS\Pro\Java\runtime\hadoop</code>, or use <code>spark_start</code>.</td></tr>
-<tr><td><code>Python worker exited unexpectedly</code></td><td>Spark 4.1.1 on Windows with Python 3.12 or higher.</td><td>Do the procedure in <a href="#pro37">section 4.2</a>.</td></tr>
+<tr><td><code>Python worker exited unexpectedly</code></td><td>Spark 4.1.1 on Windows with Python 3.12 or higher.</td><td>Use ArcGIS Pro 3.8. If you cannot, do the procedure in <a href="#pro37">section 4.2</a>.</td></tr>
+<tr><td><code>Python worker exited unexpectedly</code> on ArcGIS Pro 3.8</td><td>A <code>@udf</code> on a DataFrame made from a Python list.</td><td>Make the DataFrame with Spark SQL, or read it from a file.</td></tr>
 <tr><td><code>PYTHON_VERSION_MISMATCH</code></td><td>The worker found a different <code>python3</code>.</td><td>Set <code>PYSPARK_PYTHON</code> and <code>PYSPARK_DRIVER_PYTHON</code>.</td></tr>
 <tr><td><code>NoClassDefFoundError: com/uber/h3core/H3Core</code></td><td>The H3 jar is not on the executors.</td><td>Do the procedure in <a href="#h3">section 15</a>.</td></tr>
 <tr><td><code>OSError: CURRENT</code> from <code>to_feature_class</code></td><td><code>sp_ref=None</code> needs an open ArcGIS Pro project.</td><td>Give a wkid in <code>sp_ref</code>, or run in ArcGIS Pro.</td></tr>

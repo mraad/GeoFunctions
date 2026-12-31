@@ -1,9 +1,9 @@
 [project]
 name = "geofunctions"
-version = "0.42"
+version = "0.43"
 requires-python = ">=3.10"
 readme = "README.md"
-dependencies = [ "pyspark>=3.5.9,<5",]
+dependencies = [ "pyspark>=3.5.10,<5",]
 [[project.authors]]
 name = "mraad"
 email = "mraad@esri.com"
