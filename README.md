@@ -3,6 +3,8 @@
 This is a small collection of PySpark functions useful for working with geospatial data using the [Esri Geometry API for Java](https://github.com/Esri/geometry-api-java.git).
 It is typically used within an ArcGIS Pro conda environment, and the spark engine is exposed using the [Spark Esri](https://github.com/mraad/spark-esri) package.
 
+[Standalone PySpark](#standalone-pyspark) · [H3](#h3) · [Function reference](functions.md)
+
 **Guide:** read the [complete guide online](https://claude.ai/artifact/1kXZDnayRfGUY8QY3pGgLk), with figures made by running the code. The same guide is in the repo as [`guide/index.html`](guide/index.html); open it in a browser. See also the [function reference](functions.md).
 
 NOTE: Use the jar that matches your ArcGIS Pro. The release zip carries both.
@@ -201,6 +203,12 @@ st_register_functions()   # only needed for the ST_*/QR_* SQL names
 ```
 
 The DataFrame API (`from geofunctions import st_point, ...`) does not need registration.
+
+After registering the SQL functions, check the x coordinate of a point. This returns `12.0`.
+
+```python
+spark.sql("SELECT ST_X(ST_Point(12.0D, 5.0D)) AS x").show()
+```
 
 ### H3
 
