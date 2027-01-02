@@ -207,7 +207,7 @@ The DataFrame API (`from geofunctions import st_point, ...`) does not need regis
 After registering the SQL functions, check the x coordinate of a point. This returns `12.0`.
 
 ```python
-spark.sql("SELECT ST_X(ST_Point(12.0D, 5.0D)) AS x").show()
+spark.sql("SELECT ST_X(ST_Point(12.0D, 5.0D), 0) AS x").show()
 ```
 
 ### H3
